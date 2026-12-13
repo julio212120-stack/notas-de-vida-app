@@ -1,0 +1,26 @@
+# LV-Latido externo: mantiene activo Supabase aunque la PC o n8n esten apagados.
+# Usa solo la llave PUBLICA (la misma de config.js), que unicamente puede
+# ejecutar registrar_latido. Si falla, GitHub avisa por correo al dueno.
+name: LV-Latido Supabase
+on:
+  schedule:
+    - cron: "17 14 */2 * *"   # cada 2 dias, 08:17 hora de CDMX
+  workflow_dispatch: {}
+permissions:
+  actions: write
+jobs:
+  latido:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Registrar latido en Supabase
+        env:
+          URL: https://xtxshboehjxaavytkwlt.supabase.co
+          KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh0eHNoYm9laGp4YWF2eXRrd2x0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzMDg5NjIsImV4cCI6MjExMDg4NDk2Mn0.8_13E_XTqcJExEoV0Mb-qkrs5ZtEr1zDwBXPTW7z0kY
+        run: |
+          curl -fsS --retry 3 --retry-delay 20 -X POST "$URL/rest/v1/rpc/registrar_latido" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+            -H "Content-Type: application/json" -d '{"origen":"github"}'
+      - name: Evitar que GitHub apague este latido por inactividad
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/latido.yml/enable"
